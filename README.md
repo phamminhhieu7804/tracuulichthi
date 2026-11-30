@@ -4,7 +4,7 @@
 
 ## Tính năng chính
 
-- **Đọc file Excel thông minh**: Tự nhận diện hàng tiêu đề (kể cả khi lệch dòng), xử lý ô gộp (`merged cells`), ngày thi tiếng Việt (`Thứ 6, 18/12/2026`), giờ thi (`13h30`, `09h30`) và Excel serial date.
+- **Đọc file Excel & Google Sheets**: Hỗ trợ tải trực tiếp file `.xlsx`, `.xls`, `.csv` hoặc dán link Google Sheets công khai (qua proxy `/api/sheet` không bị chặn CORS), tự nhận diện hàng tiêu đề, xử lý ô gộp (`merged cells`), ngày thi tiếng Việt (`Thứ 6, 18/12/2026`), giờ thi (`13h30`, `09h30`) và Excel serial date.
 - **Tìm kiếm tức thì không dấu**: Gõ `cs303`, `phan tich`, `hoa khanh`, hoặc số phòng `414` để lọc ngay kết quả.
 - **Sắp xếp thời gian thực**: Môn sắp thi sớm nhất luôn đứng đầu danh sách; cùng ngày thì giờ sớm hơn đứng trước; môn đã thi xong tự động tách xuống cuối.
 - **Hiển thị đầy đủ 7 thông tin**: Mã môn, Tên môn, Ngày thi, Giờ thi, Địa điểm, Phòng thi, Khối thi & Hình thức.

@@ -51,6 +51,7 @@ export interface ParseSummary {
   sheetName: string;
   importedAt: string;
   warnings: string[];
+  sourceUrl?: string;
 }
 
 /**

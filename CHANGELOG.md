@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0] - 2026-11-30
+
+### Added
+- Hỗ trợ dán đường dẫn Google Sheets công khai ngay bên dưới khung tải file Excel (`UploadDropzone`), tự động tải dữ liệu qua endpoint `/api/sheet` (`api/sheet.ts` trên Vercel và dev middleware trên Vite) kèm fallback CSV.
+- Nút **Cập nhật link** trên thanh tiêu đề để làm mới dữ liệu khi bảng Google Sheets thay đổi mà vẫn giữ nguyên Note cá nhân.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

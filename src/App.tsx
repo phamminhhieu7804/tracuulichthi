@@ -120,8 +120,11 @@ export function App() {
       <HeaderBar
         fileName={schedule.summary?.fileName ?? null}
         totalCount={records.length}
+        hasSourceUrl={Boolean(schedule.summary?.sourceUrl)}
+        isParsing={schedule.isParsing}
         canInstall={pwa.canInstall}
         onInstallApp={() => void pwa.triggerInstall()}
+        onRefreshUrl={() => void schedule.refreshFromUrl()}
         onReplaceFile={schedule.importFile}
         onResetToUpload={() => {
           schedule.clearSchedule();
@@ -140,6 +143,7 @@ export function App() {
             isParsing={schedule.isParsing}
             error={schedule.uploadError}
             onSelectFile={schedule.importFile}
+            onImportUrl={schedule.importFromUrl}
           />
         ) : (
           <ScheduleView

@@ -3,20 +3,26 @@ import { useRef } from 'react';
 interface HeaderBarProps {
   fileName: string | null;
   totalCount: number;
+  hasSourceUrl: boolean;
+  isParsing: boolean;
   canInstall: boolean;
   onInstallApp: () => void;
+  onRefreshUrl: () => void;
   onReplaceFile: (file: File) => void;
   onResetToUpload: () => void;
 }
 
 /**
- * Displays the application title, active file info, and minimal file/install actions.
+ * Displays the application title, active source info, and minimal file/link/install actions.
  */
 export function HeaderBar({
   fileName,
   totalCount,
+  hasSourceUrl,
+  isParsing,
   canInstall,
   onInstallApp,
+  onRefreshUrl,
   onReplaceFile,
   onResetToUpload,
 }: HeaderBarProps) {
@@ -42,6 +48,16 @@ export function HeaderBar({
 
         {fileName ? (
           <>
+            {hasSourceUrl ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={isParsing}
+                onClick={onRefreshUrl}
+              >
+                {isParsing ? 'Đang tải...' : 'Cập nhật link'}
+              </button>
+            ) : null}
             <input
               ref={inputRef}
               type="file"
@@ -61,7 +77,7 @@ export function HeaderBar({
               Đổi file Excel
             </button>
             <button type="button" className="btn btn-ghost" onClick={onResetToUpload}>
-              Đóng file
+              Đổi nguồn
             </button>
           </>
         ) : null}

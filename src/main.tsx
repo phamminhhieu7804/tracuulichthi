@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/components.css';
+import './styles/modal.css';
 import { App } from './App';
 
 registerSW({ immediate: true });

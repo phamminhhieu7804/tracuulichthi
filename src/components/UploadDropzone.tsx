@@ -4,17 +4,29 @@ interface UploadDropzoneProps {
   isParsing: boolean;
   error: string | null;
   onSelectFile: (file: File) => void;
+  onImportUrl: (url: string) => Promise<void>;
 }
 
 /**
- * Clean single-focus upload view for importing an Excel or CSV exam schedule.
+ * Single-focus entry screen supporting both local Excel file upload and Google Sheets URL import.
  */
-export function UploadDropzone({ isParsing, error, onSelectFile }: UploadDropzoneProps) {
+export function UploadDropzone({
+  isParsing,
+  error,
+  onSelectFile,
+  onImportUrl,
+}: UploadDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [sheetUrl, setSheetUrl] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const handleUrlSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void onImportUrl(sheetUrl);
+  };
+
   return (
-    <section className="upload-wrapper" aria-label="Tải lên file lịch thi">
+    <section className="upload-wrapper" aria-label="Tải lên lịch thi">
       <div
         className={`upload-zone ${isDragging ? 'is-dragging' : ''}`}
         onDragOver={(e) => {
@@ -52,9 +64,38 @@ export function UploadDropzone({ isParsing, error, onSelectFile }: UploadDropzon
             disabled={isParsing}
             onClick={() => inputRef.current?.click()}
           >
-            {isParsing ? 'Đang đọc file...' : 'Chọn file Excel từ máy'}
+            {isParsing ? 'Đang đọc dữ liệu...' : 'Chọn file Excel từ máy'}
           </button>
         </div>
+
+        <div className="url-divider" aria-hidden="true">
+          <span>hoặc</span>
+        </div>
+
+        <form className="url-form" onSubmit={handleUrlSubmit}>
+          <label htmlFor="sheet-url-input" className="url-label">
+            Nhập link Google Sheets công khai (nếu không xuất được file Excel)
+          </label>
+          <div className="url-input-row">
+            <input
+              id="sheet-url-input"
+              type="url"
+              className="field-input"
+              value={sheetUrl}
+              disabled={isParsing}
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+              onChange={(e) => setSheetUrl(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn btn-secondary"
+              disabled={isParsing || !sheetUrl.trim()}
+            >
+              Đọc từ link
+            </button>
+          </div>
+        </form>
+
         {error ? (
           <p className="error-text" role="alert">
             {error}
