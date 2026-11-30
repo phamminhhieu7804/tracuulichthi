@@ -3,16 +3,20 @@ import { useRef } from 'react';
 interface HeaderBarProps {
   fileName: string | null;
   totalCount: number;
+  canInstall: boolean;
+  onInstallApp: () => void;
   onReplaceFile: (file: File) => void;
   onResetToUpload: () => void;
 }
 
 /**
- * Displays the application title, active file info, and minimal file replacement actions.
+ * Displays the application title, active file info, and minimal file/install actions.
  */
 export function HeaderBar({
   fileName,
   totalCount,
+  canInstall,
+  onInstallApp,
   onReplaceFile,
   onResetToUpload,
 }: HeaderBarProps) {
@@ -29,31 +33,39 @@ export function HeaderBar({
         ) : null}
       </div>
 
-      {fileName ? (
-        <div className="header-actions">
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) onReplaceFile(file);
-              event.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => inputRef.current?.click()}
-          >
-            Đổi file Excel
+      <div className="header-actions">
+        {canInstall ? (
+          <button type="button" className="btn btn-secondary" onClick={onInstallApp}>
+            Cài app
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onResetToUpload}>
-            Đóng file
-          </button>
-        </div>
-      ) : null}
+        ) : null}
+
+        {fileName ? (
+          <>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) onReplaceFile(file);
+                event.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => inputRef.current?.click()}
+            >
+              Đổi file Excel
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={onResetToUpload}>
+              Đóng file
+            </button>
+          </>
+        ) : null}
+      </div>
     </header>
   );
 }

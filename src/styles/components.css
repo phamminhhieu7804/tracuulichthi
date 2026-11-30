@@ -185,6 +185,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background-color: var(--surface);
+  font-size: 1rem;
 }
 
 .field-input {
@@ -229,6 +230,36 @@
   justify-content: flex-end;
   gap: var(--space-1);
   margin-top: var(--space-3);
+}
+
+.offline-pill {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.ios-guide-steps {
+  margin: var(--space-2) 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+@media (max-width: 639px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-panel {
+    max-width: 100%;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 640px) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExamNote, ExamRecord } from '../types/exam';
 import { getCountdownStatus } from '../utils/countdown';
+import { showExamNotification } from '../utils/pwaHelpers';
 import { loadNotifyEnabled, saveNotifyEnabled } from '../utils/storage';
 
 export interface UpcomingReminder {
@@ -22,7 +23,7 @@ function shouldRemindForExam(
 }
 
 /**
- * Computes in-app day reminders for pinned exams and triggers optional Browser Notifications.
+ * Computes in-app day reminders for pinned exams and dispatches Service Worker notifications.
  */
 export function useNotifications(records: ExamRecord[], notes: Record<string, ExamNote>) {
   const [notifyEnabled, setNotifyEnabled] = useState<boolean>(() => loadNotifyEnabled());
@@ -61,19 +62,17 @@ export function useNotifications(records: ExamRecord[], notes: Record<string, Ex
   }, []);
 
   useEffect(() => {
-    if (!notifyEnabled || typeof window === 'undefined' || !('Notification' in window)) {
-      return;
-    }
-    if (Notification.permission !== 'granted') {
+    if (!notifyEnabled) {
       return;
     }
 
     for (const item of upcomingReminders) {
       if (item.daysLeft <= 1 && !notifiedIdsRef.current.has(item.record.id)) {
         notifiedIdsRef.current.add(item.record.id);
-        new Notification(`${item.label}: Thi ${item.record.subjectCode}`, {
-          body: `${item.record.subjectName} — ${item.record.examTimeRaw} tại ${item.record.location}`,
-        });
+        void showExamNotification(
+          `${item.label}: Thi ${item.record.subjectCode}`,
+          `${item.record.subjectName} — ${item.record.examTimeRaw} tại ${item.record.location}`
+        );
       }
     }
   }, [notifyEnabled, upcomingReminders]);

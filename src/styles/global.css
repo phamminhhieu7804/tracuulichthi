@@ -11,6 +11,8 @@ body {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.55;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -29,7 +31,8 @@ textarea {
 .app-shell {
   max-width: 920px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-2) var(--space-6);
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-2)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
 }
 
 .header-bar {
@@ -56,6 +59,7 @@ textarea {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }

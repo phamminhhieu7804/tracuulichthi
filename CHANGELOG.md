@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- Tích hợp PWA (`vite-plugin-pwa` + Workbox) hỗ trợ cài đặt lên màn hình chính Android/iOS và hoạt động ngoại tuyến (offline-first).
+- Tạo bộ icon PWA (`favicon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
+- Nút cài app trên Header (`usePwaInstall`), hướng dẫn cài 2 bước cho iOS Safari (`IosInstallModal`) và thông báo trạng thái ngoại tuyến.
+- Tối ưu UI di động: hỗ trợ `safe-area-inset`, `font-size: 1rem` chống zoom input trên iOS, và Bottom Sheet cho modal trên màn hình nhỏ (`< 640px`).
+- Nâng cấp thông báo nhắc lịch ưu tiên qua `ServiceWorkerRegistration.showNotification()`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

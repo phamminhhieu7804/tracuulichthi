@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExamCard } from './components/ExamCard';
 import { HeaderBar } from './components/HeaderBar';
+import { IosInstallModal } from './components/IosInstallModal';
 import { NoteModal } from './components/NoteModal';
 import { ReminderBanner } from './components/ReminderBanner';
 import { SearchToolbar } from './components/SearchToolbar';
@@ -8,6 +9,7 @@ import { UploadDropzone } from './components/UploadDropzone';
 import { useExamSchedule } from './hooks/useExamSchedule';
 import { useExamSearch } from './hooks/useExamSearch';
 import { useNotifications, type UpcomingReminder } from './hooks/useNotifications';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import type { ExamNote, ExamRecord, FilterTab } from './types/exam';
 import { buildIcsContent, downloadIcsFile } from './utils/icsExporter';
 
@@ -94,10 +96,11 @@ function ScheduleView({
 }
 
 /**
- * Root application coordinating Excel schedule import, search, chronological view, and notes.
+ * Root application coordinating Excel schedule import, search, chronological view, notes, and PWA install.
  */
 export function App() {
   const schedule = useExamSchedule();
+  const pwa = usePwaInstall();
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [editingExam, setEditingExam] = useState<ExamRecord | null>(null);
@@ -117,6 +120,8 @@ export function App() {
       <HeaderBar
         fileName={schedule.summary?.fileName ?? null}
         totalCount={records.length}
+        canInstall={pwa.canInstall}
+        onInstallApp={() => void pwa.triggerInstall()}
         onReplaceFile={schedule.importFile}
         onResetToUpload={() => {
           schedule.clearSchedule();
@@ -124,6 +129,11 @@ export function App() {
           setActiveTab('all');
         }}
       />
+      {pwa.isOffline ? (
+        <p className="offline-pill" role="status">
+          Đang ngoại tuyến — Dữ liệu đã lưu vẫn tra cứu bình thường
+        </p>
+      ) : null}
       <main>
         {!schedule.summary ? (
           <UploadDropzone
@@ -167,6 +177,7 @@ export function App() {
           onClose={() => setEditingExam(null)}
         />
       ) : null}
+      {pwa.showIosGuide ? <IosInstallModal onClose={pwa.closeIosGuide} /> : null}
     </div>
   );
 }
