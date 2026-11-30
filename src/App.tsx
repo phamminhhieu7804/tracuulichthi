@@ -140,7 +140,6 @@ export function App() {
             isParsing={schedule.isParsing}
             error={schedule.uploadError}
             onSelectFile={schedule.importFile}
-            onUseSample={schedule.loadSampleData}
           />
         ) : (
           <ScheduleView

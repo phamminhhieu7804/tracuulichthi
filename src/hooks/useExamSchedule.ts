@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { ExamNote, ParseSummary } from '../types/exam';
 import { parseExamWorkbook } from '../utils/excelParser';
-import { createSampleSummary } from '../utils/sampleData';
 import {
   loadStoredNotes,
   loadStoredSummary,
@@ -15,7 +14,6 @@ export interface UseExamScheduleResult {
   uploadError: string | null;
   isParsing: boolean;
   importFile: (file: File) => Promise<void>;
-  loadSampleData: () => void;
   clearSchedule: () => void;
   saveNote: (note: ExamNote) => void;
   removeNote: (examId: string) => void;
@@ -47,13 +45,6 @@ export function useExamSchedule(): UseExamScheduleResult {
     }
   }, []);
 
-  const loadSampleData = useCallback(() => {
-    const sample = createSampleSummary();
-    setUploadError(null);
-    setSummary(sample);
-    saveStoredSummary(sample);
-  }, []);
-
   const clearSchedule = useCallback(() => {
     setSummary(null);
     setUploadError(null);
@@ -83,7 +74,6 @@ export function useExamSchedule(): UseExamScheduleResult {
     uploadError,
     isParsing,
     importFile,
-    loadSampleData,
     clearSchedule,
     saveNote,
     removeNote,

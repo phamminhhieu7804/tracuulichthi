@@ -4,18 +4,12 @@ interface UploadDropzoneProps {
   isParsing: boolean;
   error: string | null;
   onSelectFile: (file: File) => void;
-  onUseSample: () => void;
 }
 
 /**
  * Clean single-focus upload view for importing an Excel or CSV exam schedule.
  */
-export function UploadDropzone({
-  isParsing,
-  error,
-  onSelectFile,
-  onUseSample,
-}: UploadDropzoneProps) {
+export function UploadDropzone({ isParsing, error, onSelectFile }: UploadDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -59,9 +53,6 @@ export function UploadDropzone({
             onClick={() => inputRef.current?.click()}
           >
             {isParsing ? 'Đang đọc file...' : 'Chọn file Excel từ máy'}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onUseSample}>
-            Dùng dữ liệu mẫu để thử
           </button>
         </div>
         {error ? (
