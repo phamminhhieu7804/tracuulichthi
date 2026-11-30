@@ -71,7 +71,9 @@ function ScheduleView({
         </p>
       ) : null}
       <p className="result-count" aria-live="polite">
-        Hiển thị {visibleRecords.length} môn thi (sắp xếp ngày thi trước lên đầu)
+        {activeTab === 'pinned'
+          ? `Đang hiển thị ${visibleRecords.length}/${pinnedCount} môn trong Lịch thi của tôi (sắp xếp ngày thi trước lên đầu)`
+          : `Hiển thị ${visibleRecords.length} môn thi (sắp xếp ngày thi trước lên đầu)`}
       </p>
       {visibleRecords.length === 0 ? (
         <div className="empty-state">{emptyMessage}</div>
@@ -142,7 +144,10 @@ export function App() {
             reminders={upcomingReminders}
             notifyEnabled={notifyEnabled}
             onQueryChange={setQuery}
-            onTabChange={setActiveTab}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setQuery('');
+            }}
             onExportIcs={() =>
               downloadIcsFile(buildIcsContent(pinnedRecords, schedule.notes))
             }
