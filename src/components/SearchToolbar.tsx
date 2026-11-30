@@ -70,7 +70,7 @@ export function SearchToolbar({
           </button>
         </div>
 
-        {pinnedCount > 0 ? (
+        {activeTab === 'pinned' && pinnedCount > 0 ? (
           <button type="button" className="btn btn-secondary" onClick={onExportImage}>
             Xuất hình ảnh
           </button>
