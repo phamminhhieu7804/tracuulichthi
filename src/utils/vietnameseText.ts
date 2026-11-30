@@ -20,16 +20,84 @@ export function compactToken(input: string): string {
 }
 
 /**
- * Builds a single searchable string combining normalized text and compact code forms.
+ * Builds a newline-delimited search index so phrase queries stay within field boundaries.
  */
 export function buildSearchIndex(fields: string[]): string {
   const normalized = fields.map((field) => normalizeVietnamese(field)).filter(Boolean);
   const compactCodes = fields[0] ? [compactToken(fields[0])] : [];
-  return [...normalized, ...compactCodes].join(' ');
+  return [...normalized, ...compactCodes].join('\n');
+}
+
+const NON_CODE_PREFIXES = new Set([
+  'thu',
+  'ngay',
+  'gio',
+  'ca',
+  'so',
+  'nha',
+  'toa',
+  'khu',
+  'tang',
+  'day',
+  'lop',
+  'mon',
+  'thi',
+  'nam',
+  'bac',
+  'tay',
+  'dong',
+  'con',
+]);
+
+function splitFields(searchIndex: string): string[] {
+  return searchIndex
+    .split('\n')
+    .map((field) => field.trim())
+    .filter(Boolean);
+}
+
+function tokenizeQuery(normalizedQuery: string): string[] {
+  const withJoinedCodes = normalizedQuery.replace(
+    /\b([a-z]{2,4})\s+(\d{2,4}[a-z]?)\b/g,
+    (full, prefix: string, num: string) =>
+      NON_CODE_PREFIXES.has(prefix) ? full : `${prefix}__CODE_SP__${num}`
+  );
+  return withJoinedCodes
+    .split(' ')
+    .map((part) => part.split('__CODE_SP__').join(' ').trim())
+    .filter(Boolean);
+}
+
+function fieldMatchesToken(field: string, token: string): boolean {
+  if (field.includes(token)) {
+    return true;
+  }
+  const compact = compactToken(token);
+  return compact.length >= 3 && field === compact;
 }
 
 /**
- * Checks whether all space-separated tokens in the query appear in the search index.
+ * Checks whether the full query matches contiguously within any single field.
+ */
+export function matchesSingleFieldPhrase(searchIndex: string, query: string): boolean {
+  const normalizedQuery = normalizeVietnamese(query);
+  if (!normalizedQuery) {
+    return true;
+  }
+  const fields = splitFields(searchIndex);
+  const compactQuery = compactToken(normalizedQuery);
+  const isCodeLike = /^[a-z]{2,5}\d{2,4}[a-z]?$/.test(compactQuery);
+
+  return fields.some((field) => {
+    if (field.includes(normalizedQuery)) {
+      return true;
+    }
+    return isCodeLike && compactToken(field) === compactQuery;
+  });
+}
+
+/**
+ * Matches a search query against a field-delimited index without cross-column false positives.
  */
 export function matchesSearchQuery(searchIndex: string, query: string): boolean {
   const normalizedQuery = normalizeVietnamese(query);
@@ -37,12 +105,15 @@ export function matchesSearchQuery(searchIndex: string, query: string): boolean 
     return true;
   }
 
-  const tokens = normalizedQuery.split(' ').filter(Boolean);
-  return tokens.every((token) => {
-    if (searchIndex.includes(token)) {
-      return true;
-    }
-    const compact = compactToken(token);
-    return compact.length >= 3 && searchIndex.includes(compact);
-  });
+  if (matchesSingleFieldPhrase(searchIndex, normalizedQuery)) {
+    return true;
+  }
+
+  const fields = splitFields(searchIndex);
+  const tokens = tokenizeQuery(normalizedQuery);
+  if (tokens.length === 1 && /\s/.test(tokens[0])) {
+    return false;
+  }
+
+  return tokens.every((token) => fields.some((field) => fieldMatchesToken(field, token)));
 }

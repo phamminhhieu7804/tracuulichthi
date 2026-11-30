@@ -1,4 +1,5 @@
-import type { ExamNote, ParseSummary } from '../types/exam';
+import type { ExamNote, ExamRecord, ParseSummary } from '../types/exam';
+import { buildSearchIndex } from './vietnameseText';
 
 const SUMMARY_KEY = 'exam-schedule-finder:summary:v2';
 const NOTES_KEY = 'exam-schedule-finder:notes:v1';
@@ -15,12 +16,37 @@ function safeParseJson<T>(raw: string | null, fallback: T): T {
   }
 }
 
+function migrateRecordSearchIndex(record: ExamRecord): ExamRecord {
+  if (record.searchIndex.includes('\n')) {
+    return record;
+  }
+  return {
+    ...record,
+    searchIndex: buildSearchIndex([
+      record.subjectCode,
+      record.subjectName,
+      record.examDateRaw,
+      record.examTimeRaw,
+      record.location,
+      record.rooms,
+      record.blockAndFormat,
+    ]),
+  };
+}
+
 /**
  * Loads the previously imported exam summary from localStorage.
  */
 export function loadStoredSummary(): ParseSummary | null {
   try {
-    return safeParseJson<ParseSummary | null>(localStorage.getItem(SUMMARY_KEY), null);
+    const parsed = safeParseJson<ParseSummary | null>(
+      localStorage.getItem(SUMMARY_KEY),
+      null
+    );
+    if (!parsed) {
+      return null;
+    }
+    return { ...parsed, records: parsed.records.map(migrateRecordSearchIndex) };
   } catch {
     return null;
   }

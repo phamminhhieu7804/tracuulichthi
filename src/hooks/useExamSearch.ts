@@ -1,12 +1,22 @@
 import { useMemo } from 'react';
 import type { ExamNote, ExamRecord, FilterTab } from '../types/exam';
 import { sortExamsChronologically } from '../utils/examSorter';
-import { matchesSearchQuery, normalizeVietnamese } from '../utils/vietnameseText';
+import {
+  matchesSearchQuery,
+  matchesSingleFieldPhrase,
+  normalizeVietnamese,
+} from '../utils/vietnameseText';
 
 export interface UseExamSearchResult {
   visibleRecords: ExamRecord[];
   pinnedRecords: ExamRecord[];
   pinnedCount: number;
+}
+
+function buildCombinedIndex(record: ExamRecord, note: ExamNote | undefined): string {
+  const noteText = normalizeVietnamese(note?.content ?? '');
+  const personalRoom = normalizeVietnamese(note?.personalRoom ?? '');
+  return [record.searchIndex, noteText, personalRoom].filter(Boolean).join('\n');
 }
 
 /**
@@ -30,12 +40,17 @@ export function useExamSearch(
     if (!query.trim()) {
       return baseList;
     }
-    return baseList.filter((item) => {
-      const noteText = normalizeVietnamese(notes[item.id]?.content ?? '');
-      const personalRoom = normalizeVietnamese(notes[item.id]?.personalRoom ?? '');
-      const combined = `${item.searchIndex} ${noteText} ${personalRoom}`;
-      return matchesSearchQuery(combined, query);
-    });
+
+    const phraseMatches = baseList.filter((item) =>
+      matchesSingleFieldPhrase(buildCombinedIndex(item, notes[item.id]), query)
+    );
+    if (phraseMatches.length > 0) {
+      return phraseMatches;
+    }
+
+    return baseList.filter((item) =>
+      matchesSearchQuery(buildCombinedIndex(item, notes[item.id]), query)
+    );
   }, [activeTab, pinnedRecords, sortedRecords, query, notes]);
 
   return {

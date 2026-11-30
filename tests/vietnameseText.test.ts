@@ -17,7 +17,7 @@ describe('vietnameseText utilities', () => {
     expect(compactToken('JAP-282')).toBe('jap282');
   });
 
-  it('matches multi-token queries regardless of accents or spacing', () => {
+  it('matches multi-token queries across fields regardless of accents or spacing', () => {
     const index = buildSearchIndex([
       'CS 303',
       'Phân Tích & Thiết Kế Hệ Thống',
@@ -26,8 +26,23 @@ describe('vietnameseText utilities', () => {
     ]);
 
     expect(matchesSearchQuery(index, 'cs303')).toBe(true);
+    expect(matchesSearchQuery(index, 'CS 303')).toBe(true);
     expect(matchesSearchQuery(index, 'phan tich hoa khanh 414')).toBe(true);
     expect(matchesSearchQuery(index, 'cs303 999')).toBe(false);
     expect(matchesSearchQuery(index, '   ')).toBe(true);
+  });
+
+  it('does not falsely match course codes across unrelated room and block columns', () => {
+    const engIndex = buildSearchIndex([
+      'ENG 168',
+      'Listening - Level 2',
+      'Hòa Khánh Nam',
+      'Tòa Nhà G (208-209-302-303-304)',
+      'Nghe, Trắc nghiệm — ENG 168 (AC-AK-AM-CS-CU)',
+    ]);
+
+    expect(matchesSearchQuery(engIndex, 'CS 303')).toBe(false);
+    expect(matchesSearchQuery(engIndex, 'cs303')).toBe(false);
+    expect(matchesSearchQuery(engIndex, 'ENG 168 303')).toBe(true);
   });
 });
