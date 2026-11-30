@@ -102,9 +102,9 @@
 }
 
 .detail-row dt {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .detail-row dd {

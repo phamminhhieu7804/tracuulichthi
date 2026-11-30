@@ -7,7 +7,7 @@ interface SearchToolbarProps {
   pinnedCount: number;
   onQueryChange: (value: string) => void;
   onTabChange: (tab: FilterTab) => void;
-  onExportIcs: () => void;
+  onExportImage: () => void;
 }
 
 /**
@@ -20,7 +20,7 @@ export function SearchToolbar({
   pinnedCount,
   onQueryChange,
   onTabChange,
-  onExportIcs,
+  onExportImage,
 }: SearchToolbarProps) {
   return (
     <section className="search-section" aria-label="Tìm kiếm và lọc lịch thi">
@@ -71,8 +71,8 @@ export function SearchToolbar({
         </div>
 
         {pinnedCount > 0 ? (
-          <button type="button" className="btn btn-secondary" onClick={onExportIcs}>
-            Xuất lịch (.ics)
+          <button type="button" className="btn btn-secondary" onClick={onExportImage}>
+            Xuất hình ảnh
           </button>
         ) : null}
       </div>

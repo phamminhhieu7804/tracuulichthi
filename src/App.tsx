@@ -11,7 +11,7 @@ import { useExamSearch } from './hooks/useExamSearch';
 import { useNotifications, type UpcomingReminder } from './hooks/useNotifications';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import type { ExamNote, ExamRecord, FilterTab } from './types/exam';
-import { buildIcsContent, downloadIcsFile } from './utils/icsExporter';
+import { exportScheduleAsImage } from './utils/imageExporter';
 
 interface ScheduleViewProps {
   visibleRecords: ExamRecord[];
@@ -25,7 +25,7 @@ interface ScheduleViewProps {
   notifyEnabled: boolean;
   onQueryChange: (value: string) => void;
   onTabChange: (tab: FilterTab) => void;
-  onExportIcs: () => void;
+  onExportImage: () => void;
   onEnableNotifications: () => Promise<boolean>;
   onOpenNote: (record: ExamRecord) => void;
 }
@@ -42,7 +42,7 @@ function ScheduleView({
   notifyEnabled,
   onQueryChange,
   onTabChange,
-  onExportIcs,
+  onExportImage,
   onEnableNotifications,
   onOpenNote,
 }: ScheduleViewProps) {
@@ -65,7 +65,7 @@ function ScheduleView({
         pinnedCount={pinnedCount}
         onQueryChange={onQueryChange}
         onTabChange={onTabChange}
-        onExportIcs={onExportIcs}
+        onExportImage={onExportImage}
       />
       {uploadError ? (
         <p className="error-text" role="alert">
@@ -161,8 +161,8 @@ export function App() {
               setActiveTab(tab);
               setQuery('');
             }}
-            onExportIcs={() =>
-              downloadIcsFile(buildIcsContent(pinnedRecords, schedule.notes))
+            onExportImage={() =>
+              void exportScheduleAsImage(pinnedRecords, schedule.notes)
             }
             onEnableNotifications={enableBrowserNotifications}
             onOpenNote={setEditingExam}
