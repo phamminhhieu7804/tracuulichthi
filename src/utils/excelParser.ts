@@ -1,18 +1,8 @@
 import * as XLSX from 'xlsx';
 import type { ExamRecord, ParseSummary } from '../types/exam';
 import { buildExamTimestamp, parseExamTime, parseVietnameseDate } from './dateTimeParser';
+import { detectHeaderStructure, type ColumnMap } from './excelColumns';
 import { buildSearchIndex, compactToken, normalizeVietnamese } from './vietnameseText';
-
-type ColumnKey =
-  | 'subjectCode'
-  | 'subjectName'
-  | 'examDate'
-  | 'examTime'
-  | 'location'
-  | 'rooms'
-  | 'blockAndFormat';
-
-type ColumnMap = Partial<Record<ColumnKey, number>>;
 
 export interface RawExamInput {
   subjectCode: unknown;
@@ -22,54 +12,6 @@ export interface RawExamInput {
   location: unknown;
   rooms: unknown;
   blockAndFormat: unknown;
-}
-
-const HEADER_ALIASES: Record<ColumnKey, string[]> = {
-  subjectCode: ['ma mon', 'ma hp', 'ma hoc phan', 'code'],
-  subjectName: ['ten mon', 'ten hp', 'ten hoc phan', 'mon thi'],
-  examDate: ['ngay thi', 'ngay'],
-  examTime: ['gio thi', 'gio', 'ca thi', 'thoi gian'],
-  location: ['dia diem', 'co so', 'dia chi'],
-  rooms: ['phong thi', 'phong'],
-  blockAndFormat: ['khoi thi', 'hinh thuc', 'khoi thi & hinh thuc', 'ghi chu'],
-};
-
-function matchHeaderKey(cellText: string): ColumnKey | null {
-  const normalized = normalizeVietnamese(cellText);
-  if (!normalized) {
-    return null;
-  }
-  const keys = Object.keys(HEADER_ALIASES) as ColumnKey[];
-  for (const key of keys) {
-    if (HEADER_ALIASES[key].some((alias) => normalized.includes(alias))) {
-      return key;
-    }
-  }
-  return null;
-}
-
-function detectHeaderRow(
-  rows: unknown[][]
-): { headerIndex: number; colMap: ColumnMap } | null {
-  const scanLimit = Math.min(rows.length, 20);
-  for (let rowIdx = 0; rowIdx < scanLimit; rowIdx += 1) {
-    const row = rows[rowIdx] ?? [];
-    const colMap: ColumnMap = {};
-    row.forEach((cell, colIdx) => {
-      const matched = matchHeaderKey(String(cell ?? ''));
-      if (matched && colMap[matched] === undefined) {
-        colMap[matched] = colIdx;
-      }
-    });
-    const matchedCount = Object.keys(colMap).length;
-    if (
-      matchedCount >= 3 &&
-      (colMap.subjectCode !== undefined || colMap.subjectName !== undefined)
-    ) {
-      return { headerIndex: rowIdx, colMap };
-    }
-  }
-  return null;
 }
 
 function expandMergedCells(sheet: XLSX.WorkSheet, rows: unknown[][]): unknown[][] {
@@ -99,13 +41,12 @@ function buildStableId(
   minutes: number | null,
   blockAndFormat: string
 ): string {
-  const rawKey = [
+  return [
     compactToken(subjectCode || subjectName),
     dateISO ?? 'nodate',
     minutes ?? 'notime',
     compactToken(blockAndFormat).slice(0, 24),
   ].join('|');
-  return rawKey;
 }
 
 /**
@@ -155,10 +96,69 @@ export function createExamRecord(input: RawExamInput): ExamRecord | null {
   };
 }
 
+function readUniqueValues(row: unknown[], indices: number[] | undefined): string[] {
+  if (!indices || indices.length === 0) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const values: string[] = [];
+  for (const idx of indices) {
+    const val = String(row[idx] ?? '').trim();
+    if (val && !seen.has(val)) {
+      seen.add(val);
+      values.push(val);
+    }
+  }
+  return values;
+}
+
+function formatRoomsValue(row: unknown[], colMap: ColumnMap): string {
+  const rawRoomParts = readUniqueValues(row, colMap.rooms);
+  const explicitCounts = readUniqueValues(row, colMap.roomCount);
+  const descriptiveParts: string[] = [];
+  const countParts = [...explicitCounts];
+
+  for (const part of rawRoomParts) {
+    if (/^\d{1,3}$/.test(part)) {
+      countParts.push(part);
+    } else {
+      descriptiveParts.push(part);
+    }
+  }
+
+  if (descriptiveParts.length === 0) {
+    return countParts[0] ?? '';
+  }
+
+  const roomText = descriptiveParts.join('; ');
+  const count = countParts.find((c) => /^\d{1,3}$/.test(c));
+  if (count && !/phong/i.test(normalizeVietnamese(roomText))) {
+    return `${roomText} (${count} phòng)`;
+  }
+  return roomText;
+}
+
 function isRepeatedHeaderRow(record: ExamRecord): boolean {
   const codeNorm = normalizeVietnamese(record.subjectCode);
   const nameNorm = normalizeVietnamese(record.subjectName);
   return codeNorm === 'ma mon' || nameNorm === 'ten mon';
+}
+
+function appendContinuationRooms(previous: ExamRecord, extraRooms: string): ExamRecord {
+  const combinedRooms = previous.rooms ? `${previous.rooms}; ${extraRooms}` : extraRooms;
+  return {
+    ...previous,
+    rooms: combinedRooms,
+    searchIndex: buildSearchIndex([
+      previous.subjectCode,
+      previous.subjectName,
+      previous.examDateRaw,
+      previous.examTimeRaw,
+      previous.location,
+      combinedRooms,
+      previous.blockAndFormat,
+    ]),
+  };
 }
 
 function parseSheetRows(sheet: XLSX.WorkSheet): ExamRecord[] {
@@ -168,28 +168,31 @@ function parseSheetRows(sheet: XLSX.WorkSheet): ExamRecord[] {
     raw: true,
   });
   const rows = expandMergedCells(sheet, rawRows);
-  const detected = detectHeaderRow(rows);
+  const detected = detectHeaderStructure(rows);
   if (!detected) {
     return [];
   }
 
-  const { headerIndex, colMap } = detected;
+  const { dataStartIndex, colMap } = detected;
   const records: ExamRecord[] = [];
-  for (let i = headerIndex + 1; i < rows.length; i += 1) {
+  for (let i = dataStartIndex; i < rows.length; i += 1) {
     const row = rows[i] ?? [];
-    const readCol = (key: ColumnKey) =>
-      colMap[key] !== undefined ? row[colMap[key]!] : '';
+    const roomsValue = formatRoomsValue(row, colMap);
     const record = createExamRecord({
-      subjectCode: readCol('subjectCode'),
-      subjectName: readCol('subjectName'),
-      examDate: readCol('examDate'),
-      examTime: readCol('examTime'),
-      location: readCol('location'),
-      rooms: readCol('rooms'),
-      blockAndFormat: readCol('blockAndFormat'),
+      subjectCode: readUniqueValues(row, colMap.subjectCode).join(' '),
+      subjectName: readUniqueValues(row, colMap.subjectName).join(' '),
+      examDate: row[colMap.examDate?.[0] ?? -1] ?? '',
+      examTime: row[colMap.examTime?.[0] ?? -1] ?? '',
+      location: readUniqueValues(row, colMap.location).join(' — '),
+      rooms: roomsValue,
+      blockAndFormat: readUniqueValues(row, colMap.blockAndFormat).join(' — '),
     });
+
     if (record && !isRepeatedHeaderRow(record)) {
       records.push(record);
+    } else if (!record && roomsValue && records.length > 0) {
+      const lastIdx = records.length - 1;
+      records[lastIdx] = appendContinuationRooms(records[lastIdx], roomsValue);
     }
   }
   return records;

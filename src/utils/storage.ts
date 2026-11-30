@@ -1,6 +1,6 @@
 import type { ExamNote, ParseSummary } from '../types/exam';
 
-const SUMMARY_KEY = 'exam-schedule-finder:summary:v1';
+const SUMMARY_KEY = 'exam-schedule-finder:summary:v2';
 const NOTES_KEY = 'exam-schedule-finder:notes:v1';
 const NOTIFY_KEY = 'exam-schedule-finder:notify-enabled:v1';
 

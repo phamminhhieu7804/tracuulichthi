@@ -9,8 +9,7 @@ function buildWorkbookBuffer(rows: unknown[][], merges: XLSX.Range[] = []): Arra
   }
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, 'LichThi');
-  const data = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
-  return data;
+  return XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
 }
 
 describe('excelParser', () => {
@@ -48,13 +47,78 @@ describe('excelParser', () => {
     ];
 
     const merges: XLSX.Range[] = [{ s: { r: 3, c: 2 }, e: { r: 4, c: 2 } }];
-    const buffer = buildWorkbookBuffer(rows, merges);
-    const summary = parseExamWorkbook(buffer, 'lich-thi.xlsx');
+    const summary = parseExamWorkbook(buildWorkbookBuffer(rows, merges), 'lich-thi.xlsx');
 
     expect(summary.records).toHaveLength(2);
     expect(summary.records[0].subjectCode).toBe('JAP 282');
     expect(summary.records[1].examDateISO).toBe('2026-12-18');
     expect(summary.records[1].examTimeMinutes).toBe(930);
+  });
+
+  it('keeps full room names when a room count column precedes the room list column', () => {
+    const rows = [
+      ['Mã môn', 'Tên môn', 'Ngày thi', 'Giờ thi', 'Địa điểm', 'Số phòng', 'Phòng thi'],
+      [
+        'CS 303',
+        'Phân Tích & Thiết Kế Hệ Thống',
+        '21/12/2026',
+        '13h30',
+        'Hòa Khánh Nam',
+        4,
+        'Tòa Nhà E (401-402-404)',
+      ],
+    ];
+
+    const summary = parseExamWorkbook(buildWorkbookBuffer(rows), 'rooms.xlsx');
+    expect(summary.records[0].rooms).toBe('Tòa Nhà E (401-402-404) (4 phòng)');
+  });
+
+  it('handles merged Phòng thi header spanning count and room detail columns', () => {
+    const rows = [
+      [
+        'Mã môn',
+        'Tên môn',
+        'Ngày thi',
+        'Giờ thi',
+        'Địa điểm',
+        'Phòng thi',
+        '',
+        'Hình thức',
+      ],
+      [
+        'JAP 282',
+        'Tiếng Nhật Nâng Cao 2',
+        '18/12/2026',
+        '13h30',
+        'Hòa Khánh Nam',
+        4,
+        'Tòa Nhà E (401-402-404)',
+        'Tự luận',
+      ],
+    ];
+    const merges: XLSX.Range[] = [{ s: { r: 0, c: 5 }, e: { r: 0, c: 6 } }];
+    const summary = parseExamWorkbook(
+      buildWorkbookBuffer(rows, merges),
+      'merged-room.xlsx'
+    );
+    expect(summary.records[0].rooms).toBe('Tòa Nhà E (401-402-404) (4 phòng)');
+  });
+
+  it('falls back to adjacent detail column when Phòng thi column only has numeric counts', () => {
+    const rows = [
+      ['Mã môn', 'Tên môn', 'Ngày thi', 'Giờ thi', 'Địa điểm', 'Phòng thi', 'Chi tiết'],
+      [
+        'CS 462',
+        'Kiểm Thử Phần Mềm',
+        '23/12/2026',
+        '09h30',
+        '254 Nguyễn Văn Linh',
+        4,
+        'Tòa Nhà E (401-402-404)',
+      ],
+    ];
+    const summary = parseExamWorkbook(buildWorkbookBuffer(rows), 'adjacent-room.xlsx');
+    expect(summary.records[0].rooms).toBe('Tòa Nhà E (401-402-404) (4 phòng)');
   });
 
   it('throws a clear Vietnamese error when no valid schedule header exists', () => {
