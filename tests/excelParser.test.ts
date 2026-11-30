@@ -121,6 +121,20 @@ describe('excelParser', () => {
     expect(summary.records[0].rooms).toBe('Tòa Nhà E (401-402-404) (4 phòng)');
   });
 
+  it('parses UTF-8 CSV buffers such as Google Sheets CSV fallback without mojibake', () => {
+    const csv = [
+      '"STT","Thứ","Ngày thi","Giờ \nthi","Mã môn","Môn thi","SL \nPhòng","Phòng thi","Địa điểm","Khối thi"',
+      '1,2,"14/12/26","07h30","HIS 213","Lịch Sử Nhà Nước",3,"Tòa Nhà E (401-402-404)","Hòa Khánh Nam","HIS 213 (A)"',
+    ].join('\n');
+    const buffer = new TextEncoder().encode(csv).buffer;
+    const summary = parseExamWorkbook(buffer, 'google-sheet.csv');
+
+    expect(summary.records).toHaveLength(1);
+    expect(summary.records[0].subjectCode).toBe('HIS 213');
+    expect(summary.records[0].examDateISO).toBe('2026-12-14');
+    expect(summary.records[0].rooms).toBe('Tòa Nhà E (401-402-404) (3 phòng)');
+  });
+
   it('throws a clear Vietnamese error when no valid schedule header exists', () => {
     const buffer = buildWorkbookBuffer([
       ['Cot A', 'Cot B'],

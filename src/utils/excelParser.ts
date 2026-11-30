@@ -207,11 +207,30 @@ function deduplicateRecords(records: ExamRecord[]): ExamRecord[] {
   });
 }
 
+function isBinaryExcelBuffer(buffer: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(buffer.slice(0, 4));
+  if (bytes.length < 2) {
+    return false;
+  }
+  const isZipXlsx = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  const isOleXls = bytes[0] === 0xd0 && bytes[1] === 0xcf;
+  return isZipXlsx || isOleXls;
+}
+
+function readWorkbookFromBuffer(buffer: ArrayBuffer, fileName: string): XLSX.WorkBook {
+  if (isBinaryExcelBuffer(buffer) && !fileName.toLowerCase().endsWith('.csv')) {
+    return XLSX.read(buffer, { type: 'array', cellDates: false });
+  }
+  // Decode CSV as UTF-8 string with raw:true to preserve Vietnamese headers and DD/MM/YY dates.
+  const csvText = new TextDecoder('utf-8').decode(buffer).replace(/^\uFEFF/, '');
+  return XLSX.read(csvText, { type: 'string', raw: true });
+}
+
 /**
  * Parses an Excel (.xlsx/.xls) or CSV binary buffer into normalized exam records.
  */
 export function parseExamWorkbook(buffer: ArrayBuffer, fileName: string): ParseSummary {
-  const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+  const workbook = readWorkbookFromBuffer(buffer, fileName);
   const warnings: string[] = [];
   let allRecords: ExamRecord[] = [];
   const matchedSheets: string[] = [];

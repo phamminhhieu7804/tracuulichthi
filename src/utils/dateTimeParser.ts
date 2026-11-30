@@ -69,14 +69,16 @@ export function parseVietnameseDate(raw: unknown): ParsedDateResult {
     return { dateISO: null, displayRaw: '' };
   }
 
-  const dmyMatch = text.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  const dmyMatch = text.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
   if (dmyMatch) {
-    const dateISO = toValidDateISO(
-      Number(dmyMatch[3]),
-      Number(dmyMatch[2]),
-      Number(dmyMatch[1])
-    );
-    return { dateISO, displayRaw: text };
+    const rawYear = Number(dmyMatch[3]);
+    const year = dmyMatch[3].length === 2 ? 2000 + rawYear : rawYear;
+    const dateISO = toValidDateISO(year, Number(dmyMatch[2]), Number(dmyMatch[1]));
+    return {
+      dateISO,
+      displayRaw:
+        dmyMatch[3].length === 2 && dateISO ? formatVietnameseWeekday(dateISO) : text,
+    };
   }
 
   const isoMatch = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);

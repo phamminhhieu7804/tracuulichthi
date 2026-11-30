@@ -6,10 +6,14 @@ import {
 } from '../src/utils/dateTimeParser';
 
 describe('dateTimeParser utilities', () => {
-  it('parses Vietnamese weekday + dd/mm/yyyy format', () => {
+  it('parses Vietnamese weekday + dd/mm/yyyy and short dd/mm/yy formats', () => {
     const result = parseVietnameseDate('Thứ 6, 18/12/2026');
     expect(result.dateISO).toBe('2026-12-18');
     expect(result.displayRaw).toBe('Thứ 6, 18/12/2026');
+
+    const shortYear = parseVietnameseDate('14/12/26');
+    expect(shortYear.dateISO).toBe('2026-12-14');
+    expect(shortYear.displayRaw).toContain('14/12/2026');
   });
 
   it('rejects impossible calendar dates such as 31/02/2026', () => {

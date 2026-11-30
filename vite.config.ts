@@ -2,18 +2,34 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { GET as handleSheetProxy } from './api/sheet';
+import { parseGoogleSheetUrl } from './src/utils/googleSheetUrl';
 
 function googleSheetDevProxy(): Plugin {
   return {
     name: 'google-sheet-dev-proxy',
     configureServer(server) {
       server.middlewares.use('/api/sheet', async (req, res) => {
-        const requestUrl = `http://localhost${req.originalUrl ?? '/api/sheet'}`;
-        const webRes = await handleSheetProxy(new Request(requestUrl));
-        res.statusCode = webRes.status;
-        webRes.headers.forEach((value, key) => res.setHeader(key, value));
-        res.end(Buffer.from(await webRes.arrayBuffer()));
+        const reqUrl = new URL(req.originalUrl ?? '/api/sheet', 'http://localhost');
+        const rawUrl = reqUrl.searchParams.get('url') ?? '';
+        try {
+          const target = parseGoogleSheetUrl(rawUrl);
+          const upstream = await fetch(target.xlsxUrl, { redirect: 'follow' });
+          const ct = upstream.headers.get('content-type') ?? '';
+          if (upstream.ok && !ct.includes('text/html')) {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', ct);
+            res.end(Buffer.from(await upstream.arrayBuffer()));
+            return;
+          }
+          const csvRes = await fetch(target.csvUrl, { redirect: 'follow' });
+          res.statusCode = csvRes.ok ? 200 : 403;
+          res.setHeader('Content-Type', csvRes.headers.get('content-type') ?? 'text/csv');
+          res.end(Buffer.from(await csvRes.arrayBuffer()));
+        } catch (err) {
+          res.statusCode = 400;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'Invalid URL' }));
+        }
       });
     },
   };

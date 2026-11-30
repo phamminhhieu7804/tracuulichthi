@@ -27,7 +27,8 @@ export async function fetchGoogleSheetBuffer(rawUrl: string): Promise<FetchedShe
 
   try {
     const proxyResponse = await fetch(
-      `/api/sheet?url=${encodeURIComponent(rawUrl.trim())}`
+      `/api/sheet?url=${encodeURIComponent(rawUrl.trim())}`,
+      { cache: 'no-store' }
     );
     const contentType = proxyResponse.headers.get('content-type') ?? '';
 
